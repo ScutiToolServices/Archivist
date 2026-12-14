@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- The passage limit per collection can be changed in Settings (1,000 to 5,000,000; default 100,000).
+
 ## 0.2.0
 
 - Embeddings can also use OpenAI, and OCR OpenAI or Anthropic: choose the mode and a model name in Settings.

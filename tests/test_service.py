@@ -150,3 +150,21 @@ def test_mcp_tools_act_as_the_requester(client):
     assert not call(delegate, "tool_archivist_add_text", args).get("isError")
     found = call(delegate, "tool_archivist_search", {"query": "cat"})
     assert "cat" in found["content"][0]["text"]
+
+
+def test_max_chunks_setting(client):
+    headers = admin(client)
+    auth = token(client, headers, "t")
+    save = lambda value: client.put("/admin/api/settings", json={"max_chunks": value}, headers=headers)
+    for bad in (999, 5_000_001, "2000", True, 1000.5):
+        assert save(bad).status_code == 422
+    assert save(1000).json()["max_chunks"] == 1000
+    cid = client.post("/api/collections", json={"name": "n"}, headers=auth).json()["id"]
+    body = {"title": "big", "text": "word " * 300_000}  # over 1,000 passages
+    add = lambda: client.post(f"/api/collections/{cid}/texts", json=body, headers=auth)
+    assert add().status_code == 413
+    assert save(5000).status_code == 200  # applies without a restart
+    assert add().status_code == 200
+    for stored, read in (("10", 1000), ("9999999", 5_000_000), ("abc", 100_000)):
+        client.store.save_settings(max_chunks=stored)
+        assert client.store.archivist_settings().max_chunks == read
