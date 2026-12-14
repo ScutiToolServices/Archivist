@@ -17,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Protocol, Sequence
+from urllib.parse import quote
 
 import httpx
 
@@ -402,7 +403,6 @@ class HttpEmbedder:
 
     async def embed(self, texts: Sequence[str], *, query: bool = False) -> Embedding:
         texts = list(texts)
-        input_type = "query" if query else "document"
         own = self._http._client is None
         http = self._http._client if self._http._client is not None else self._http._new_client()
         try:
@@ -410,9 +410,7 @@ class HttpEmbedder:
             reply_model: str | None = None
             for start in range(0, len(texts), _EMBED_BATCH):
                 batch = texts[start:start + _EMBED_BATCH]
-                payload: dict[str, Any] = {"input": batch, "input_type": input_type}
-                if self._model:
-                    payload["model"] = self._model
+                payload = self._payload(batch, query)
                 status, body = await self._http._request(http, "POST", "/v1/embeddings", json=payload)
                 if status in _BAD_INPUT:
                     raise EngineFailed("The model service rejected that text.")
@@ -455,11 +453,20 @@ class HttpEmbedder:
         name = reply_model or (self._model or None) or await self._http.model() or "custom"
         return Embedding(model=name, vectors=vectors)
 
+    def _payload(self, batch: list[str], query: bool) -> dict[str, Any]:
+        payload: dict[str, Any] = {"input": batch, "input_type": "query" if query else "document"}
+        if self._model:
+            payload["model"] = self._model
+        return payload
+
+    def _ready_path(self) -> str:
+        return "/v1/models"
+
     async def ready(self) -> bool:
         own = self._http._client is None
         http = self._http._client if self._http._client is not None else self._http._new_client()
         try:
-            status, _ = await self._http._request(http, "GET", "/v1/models")
+            status, _ = await self._http._request(http, "GET", self._ready_path())
             return 200 <= status < 300
         except Exception:
             return False
@@ -473,6 +480,35 @@ class HttpEmbedder:
 
     async def close(self) -> None:
         await self._http.aclose()
+
+
+class OpenAIEmbedder(HttpEmbedder):
+    """Embeddings by OpenAI with the model you name."""
+
+    def __init__(
+        self,
+        model: str,
+        token: str,
+        url: str = "",
+        *,
+        timeout_s: float = _TIMEOUT_S,
+        client: httpx.AsyncClient | None = None,
+    ) -> None:
+        super().__init__(url or "https://api.openai.com", token, model, timeout_s=timeout_s, client=client)
+
+    async def embed(self, texts: Sequence[str], *, query: bool = False) -> Embedding:
+        result = await super().embed(texts, query=query)
+        # One name for stored vectors and identity(), whatever the reply calls the model.
+        return Embedding(model=self._model, vectors=result.vectors)
+
+    async def identity(self) -> str | None:
+        return self._model
+
+    def _payload(self, batch: list[str], query: bool) -> dict[str, Any]:
+        return {"input": batch, "model": self._model}  # OpenAI refuses unknown fields such as input_type
+
+    def _ready_path(self) -> str:
+        return f"/v1/models/{quote(self._model, safe='')}"
 
 
 class HttpReranker:

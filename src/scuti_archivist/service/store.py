@@ -19,9 +19,10 @@ from pathlib import Path
 from cryptography.fernet import Fernet, InvalidToken
 
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
-EMBED_MODES = ("builtin", "http")
+EMBED_MODES = ("builtin", "http", "openai")
 RERANK_MODES = ("builtin", "http", "off")
-OCR_MODES = ("builtin", "http", "off")
+OCR_MODES = ("builtin", "http", "openai", "anthropic", "off")
+PROVIDER_MODES = ("openai", "anthropic")  # a model name and a key; a blank address is their own
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,7 @@ class Settings:
     ocr_mode: str = "builtin"
     ocr_url: str = ""
     ocr_token: str = ""
+    ocr_model: str = ""
     max_file_mb: int = 20
 
     @property
@@ -120,6 +122,7 @@ class SettingsStore:
             ocr_mode=ocr_mode,
             ocr_url=self._get("ocr_url"),
             ocr_token=ocr_token,
+            ocr_model=self._get("ocr_model"),
             max_file_mb=max_file_mb,
         )
 
@@ -143,6 +146,16 @@ class SettingsStore:
         absent keeps the saved one, "" removes it. `max_file_mb` is a whole number.
         """
         to_save: dict[str, str] = {}
+        # A token belongs to the API it was saved for; it is never sent to another one.
+        for job in ("embed", "rerank", "ocr"):
+            mode = values.get(f"{job}_mode")
+            if mode in (None, "builtin", "off"):
+                continue
+            if values.get(f"{job}_token") is not None:
+                to_save[f"{job}_token_api"] = mode
+            elif mode != (self._get(f"{job}_token_api") or "http"):
+                to_save[f"{job}_token"] = ""
+                to_save[f"{job}_token_api"] = mode
         for key, value in values.items():
             if key.endswith("_token"):
                 if value is None:

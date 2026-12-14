@@ -23,7 +23,9 @@ You see and manage every collection, including other owners'.
 | Reranking | built-in, HTTP, off |
 | OCR | built-in, HTTP, off |
 
-HTTP takes a base address such as `http://host.docker.internal:<port>`, an optional token and, for embedding and reranking, an optional model name. A saved token is never shown again.
+**OpenAI** (embedding, OCR) and **Anthropic** (OCR) need a key and a model name; a blank address means their own. Changing a job's API clears its saved key.
+
+**LocalRouter or compatible** takes a base address such as `http://host.docker.internal:<port>`, an optional token and, for embedding and reranking, an optional model name. A saved token is never shown again.
 
 **Save before downloading.** A built-in model is downloaded only with its Download button. After changing the embedding model, reindex your collections.
 

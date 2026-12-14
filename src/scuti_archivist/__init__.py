@@ -30,6 +30,7 @@ from .connectors import (
     Embedder,
     HarrierEmbedder,
     HttpEmbedder,
+    OpenAIEmbedder,
     HttpReranker,
     Reranker,
 )
@@ -58,6 +59,7 @@ __all__ = [
     "HarrierEmbedder",
     "BuiltinReranker",
     "HttpEmbedder",
+    "OpenAIEmbedder",
     "HttpReranker",
     # Functions
     "extract",

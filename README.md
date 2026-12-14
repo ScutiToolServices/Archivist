@@ -4,9 +4,9 @@ Stores documents in named collections and searches them for agents. It returns p
 
 | Job | Built-in model | Can be swapped for |
 |---|---|---|
-| Embeddings | Harrier (`microsoft/harrier-oss-v1-0.6b`) | a LocalRouter or compatible `/v1/embeddings` |
+| Embeddings | Harrier (`microsoft/harrier-oss-v1-0.6b`) | a LocalRouter or compatible `/v1/embeddings`, or OpenAI |
 | Reranking | Qwen3 (`Qwen/Qwen3-Reranker-0.6B`) | a `/v1/rerank` service, or off |
-| OCR | PaddleOCR through `scuti_lens` | an OCR service, or off |
+| OCR | PaddleOCR through `scuti_lens` | a LocalRouter or compatible OCR service, an OpenAI or Anthropic vision model, or off |
 
 Files: `.txt`, `.md`, `.html`, `.docx`, `.pdf`, `.png`, `.jpg`, `.webp`. OCR runs on images and on PDF pages with almost no text.
 
@@ -78,7 +78,7 @@ async def main():
 asyncio.run(main())
 ```
 
-To use servers instead of the built-in models, pass `embedder=HttpEmbedder(url, token)` and `reranker=HttpReranker(url, token)` (or `reranker=None`).
+To use servers instead of the built-in models, pass `embedder=HttpEmbedder(url, token)` and `reranker=HttpReranker(url, token)` (or `reranker=None`). `OpenAIEmbedder(model, key)` embeds with OpenAI.
 
 ## Limits
 

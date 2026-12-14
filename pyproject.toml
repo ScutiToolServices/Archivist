@@ -9,7 +9,7 @@ dependencies = [
     "numpy",
     "pypdfium2",
     "Pillow",
-    "scuti-lens @ https://github.com/ScutiToolServices/Lens/archive/f3503584298c5b0d707b33efaaabe96d2264459a.tar.gz",
+    "scuti-lens @ https://github.com/ScutiToolServices/Lens/archive/560ca01d8b5649f2e3bef70b1193bb7ae434ad7b.tar.gz",
 ]
 
 [project.optional-dependencies]
@@ -17,7 +17,7 @@ builtin = [
     "torch",
     "scuti-emb-harrier @ https://github.com/ScutiModelLibraries/scuti_emb_harrier/archive/f2936927fbce7f3cda09287a1b269563ed492a35.tar.gz",
     "scuti-rrk-qwen3 @ https://github.com/ScutiModelLibraries/scuti_rrk_qwen3/archive/1596cd7ba9b4faf901abef55f60330918ff578e3.tar.gz",
-    "scuti-lens[builtin] @ https://github.com/ScutiToolServices/Lens/archive/f3503584298c5b0d707b33efaaabe96d2264459a.tar.gz",
+    "scuti-lens[builtin] @ https://github.com/ScutiToolServices/Lens/archive/560ca01d8b5649f2e3bef70b1193bb7ae434ad7b.tar.gz",
 ]
 service = ["starlette", "uvicorn==0.49.0", "mcp==1.28.0", "pydantic==2.13.4", "cryptography>=44"]
 

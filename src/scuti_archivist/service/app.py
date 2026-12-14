@@ -27,7 +27,7 @@ from scuti_archivist import (
     Conflict,
     EngineFailed,
     FileRejected,
-    HttpEmbedder,
+    HttpEmbedder, OpenAIEmbedder,
     HttpReranker,
     LimitExceeded,
     ModelChanged,
@@ -40,7 +40,7 @@ from .mcp_server import build_mcp, current_owner
 from .mcp_server import _collection_dict as _collection_json
 from .mcp_server import _document_dict as _document_json
 from .mcp_server import _result_dict as _result_json
-from .store import SettingsStore
+from .store import EMBED_MODES, OCR_MODES, PROVIDER_MODES, RERANK_MODES, SettingsStore
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +59,7 @@ HEALTH_TTL = 10.0
 _SETTINGS_KEYS = frozenset({
     "embed_mode", "embed_url", "embed_token", "embed_model",
     "rerank_mode", "rerank_url", "rerank_token", "rerank_model",
-    "ocr_mode", "ocr_url", "ocr_token", "max_file_mb",
+    "ocr_mode", "ocr_url", "ocr_token", "ocr_model", "max_file_mb",
 })
 
 
@@ -259,6 +259,8 @@ class App:
 
     def _embedder_of(self, settings):
         """HTTP mode with an address uses HttpEmbedder; anything else is the built-in."""
+        if settings.embed_mode == "openai":
+            return OpenAIEmbedder(settings.embed_model, settings.embed_token, settings.embed_url)
         if settings.embed_mode == "http" and settings.embed_url:
             return HttpEmbedder(settings.embed_url, token=settings.embed_token, model=settings.embed_model)
         return HarrierEmbedder(self._models_dir / "harrier")
@@ -277,7 +279,12 @@ class App:
         from scuti_lens import Lens
 
         paddle_dir = self._models_dir / "paddle"
-        if settings.ocr_mode == "http" and settings.ocr_url:
+        if settings.ocr_mode in PROVIDER_MODES:
+            import scuti_lens
+
+            name = "OpenAIConnector" if settings.ocr_mode == "openai" else "AnthropicConnector"
+            connector = getattr(scuti_lens, name)(settings.ocr_model, settings.ocr_token, settings.ocr_url)
+        elif settings.ocr_mode == "http" and settings.ocr_url:
             from scuti_lens import HttpConnector
 
             connector = HttpConnector(settings.ocr_url, token=settings.ocr_token)
@@ -554,12 +561,18 @@ class App:
             "ocr_mode": s.ocr_mode,
             "ocr_url": s.ocr_url if _valid_backend_url(s.ocr_url) else "",
             "ocr_token_set": bool(s.ocr_token),
+            "ocr_model": s.ocr_model,
             "max_file_mb": s.max_file_mb,
         })
 
     async def _save_settings(self, data: dict) -> None:
         _validate_settings(data)
         values = {key: data[key] for key in _SETTINGS_KEYS if key in data}
+        saved = await asyncio.to_thread(self._store.archivist_settings)
+        for job in ("embed", "ocr"):
+            mode = values.get(f"{job}_mode", getattr(saved, f"{job}_mode"))
+            if mode in PROVIDER_MODES and not values.get(f"{job}_model", getattr(saved, f"{job}_model")).strip():
+                raise ApiError(422, f"{job}_model is needed for that API.")
         await asyncio.to_thread(self._store.save_settings, **values)
         await self._rebuild()
 
@@ -760,12 +773,12 @@ def _valid_backend_url(value: str) -> bool:
 
 
 def _validate_settings(data: dict) -> None:
-    if "embed_mode" in data and data["embed_mode"] not in ("builtin", "http"):
-        raise ApiError(422, "embed_mode must be builtin or http.")
-    if "rerank_mode" in data and data["rerank_mode"] not in ("builtin", "http", "off"):
+    if "embed_mode" in data and data["embed_mode"] not in EMBED_MODES:
+        raise ApiError(422, "embed_mode must be builtin, http or openai.")
+    if "rerank_mode" in data and data["rerank_mode"] not in RERANK_MODES:
         raise ApiError(422, "rerank_mode must be builtin, http or off.")
-    if "ocr_mode" in data and data["ocr_mode"] not in ("builtin", "http", "off"):
-        raise ApiError(422, "ocr_mode must be builtin, http or off.")
+    if "ocr_mode" in data and data["ocr_mode"] not in OCR_MODES:
+        raise ApiError(422, "ocr_mode must be builtin, http, openai, anthropic or off.")
     for key in ("embed_url", "rerank_url", "ocr_url"):
         if key in data:
             value = data[key]
@@ -778,7 +791,7 @@ def _validate_settings(data: dict) -> None:
             value = data[key]
             if not isinstance(value, str) or len(value) > 500:
                 raise ApiError(422, f"{key} must be text of at most 500 characters.")
-    for key in ("embed_model", "rerank_model"):
+    for key in ("embed_model", "rerank_model", "ocr_model"):
         if key in data and not isinstance(data[key], str):
             raise ApiError(422, f"{key} must be text.")
     if "max_file_mb" in data:
