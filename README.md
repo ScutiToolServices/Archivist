@@ -86,7 +86,7 @@ To use servers instead of the built-in models, pass `embedder=HttpEmbedder(url, 
 - A file is at most 20 MB (admin setting, up to 100), 500 pages and 2,000,000 characters. Larger is refused, never cut.
 - A collection keeps the embedding model it was built with. After a model change it is searched by keyword only until you reindex it.
 - Original files are not kept, only their text.
-- The built-in models were run on Windows with an RTX 4050 (6 GB): about 2.4 GB of weights and 2.3 GB of GPU memory once embedding and reranking are loaded. OCR runs on the CPU. CPU-only use and the Docker image have not been tried.
+- The built-in models were run on Windows with an RTX 4050 (6 GB): about 2.4 GB of weights and 2.3 GB of GPU memory once embedding and reranking are loaded. OCR runs on the CPU. The Docker image (13 GB with the built-in models) was tested with the GPU on Docker Desktop. CPU-only use has not been tried.
 - A question in one language about text in another can rank right but score very low, so do not cut results off by score.
 
 ## Tests

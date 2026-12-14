@@ -15,7 +15,7 @@ ARG BUILTIN=1
 RUN set -e; \
   EXTRA_ARGS="--extra service"; \
   [ "$BUILTIN" = "1" ] && EXTRA_ARGS="$EXTRA_ARGS --extra builtin"; \
-  uv sync --frozen --no-dev --no-install-project $EXTRA_ARGS
+  uv sync --frozen --no-dev --no-install-project --no-cache $EXTRA_ARGS
 COPY src ./src
 COPY web ./web
 ENV PYTHONPATH=/app/src

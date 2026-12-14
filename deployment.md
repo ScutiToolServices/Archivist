@@ -20,7 +20,7 @@ With an NVIDIA GPU:
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 ```
 
-The image with built-in models is large (torch and PaddlePaddle). With `BUILTIN=0` it holds no models, and each job needs a server or must be off.
+The image with built-in models is about 13 GB (torch and PaddlePaddle), before the downloaded weights. With `BUILTIN=0` it holds no models, and each job needs a server or must be off.
 
 ## Settings before start
 
