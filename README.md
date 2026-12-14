@@ -23,6 +23,10 @@ Open `http://localhost:29407`, enter the setup code from the log and choose an a
 
 More: [deployment.md](deployment.md), [admin page guide](docs/guide-web-ui.md), [changelog](CHANGELOG.md).
 
+## Admin page
+
+Manage collections and documents, search them, set each model job, and make access tokens. Each card is described in [the web UI guide](docs/guide-web-ui.md).
+
 ## Run on this machine
 
 ```
@@ -94,6 +98,16 @@ uv run python -m pytest tests -q
 ```
 
 The tests use stand-in models.
+
+## Documentation
+
+- [Purpose](docs/purpose.md)
+- [Deployment](deployment.md)
+- [Changelog](CHANGELOG.md)
+- [Docker on this PC](docs/guide-docker-same-device.md)
+- [Docker on another machine](docs/guide-docker-deployment-device.md)
+- [Run without Docker](docs/guide-no-docker-same-device.md)
+- [Web UI](docs/guide-web-ui.md)
 
 ## License
 
