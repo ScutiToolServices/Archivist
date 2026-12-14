@@ -258,16 +258,16 @@
   <fieldset>
     <legend></legend>
     <label data-label="mode">Mode</label>
-    <select data-field="mode"><option value="builtin">Built-in</option><option value="http">HTTP</option><option value="off">Off</option></select>
+    <select data-field="mode"><option value="builtin">Built-in</option><option value="http">LocalRouter or compatible</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="off">Off</option></select>
     <div data-http hidden>
-      <label data-label="url">HTTP address</label>
+      <label data-label="url">Address</label>
       <input data-field="url" type="url" placeholder="https://example.com">
-      <label data-label="token">HTTP token</label>
+      <label data-label="token">API token or key</label>
       <input data-field="token" type="password" autocomplete="off" maxlength="500">
       <p class="hint" data-token-state></p>
       <label class="check" data-remove-row hidden><input data-field="remove" type="checkbox"> Remove saved token</label>
       <div data-model>
-        <label data-label="model">HTTP model (optional)</label>
+        <label data-label="model">Model name</label>
         <input data-field="model" type="text" spellcheck="false">
       </div>
     </div>
@@ -651,6 +651,9 @@ $("search-form").onsubmit = async event => {
 // Settings and one service-wide download at a time.
 const jobs = {embed: "Embedding · Harrier", rerank: "Reranking · Qwen3", ocr: "OCR · Lens"};
 const controls = {};
+const UNSUPPORTED = {embed: ["off", "anthropic"], rerank: ["openai", "anthropic"], ocr: []};
+const isServer = mode => !["builtin", "off"].includes(mode);
+const isProvider = mode => ["openai", "anthropic"].includes(mode);
 let savedSettings = {}, download = null, startingDownload = false, savingSettings = false, statusKnown = false;
 let statusTimer, statusRequest;
 for (const [key, label] of Object.entries(jobs)) {
@@ -659,8 +662,7 @@ for (const [key, label] of Object.entries(jobs)) {
   for (const input of panel.querySelectorAll("[data-field]")) input.id = `${key}-${input.dataset.field}`;
   for (const labelEl of panel.querySelectorAll("[data-label]")) labelEl.htmlFor = `${key}-${labelEl.dataset.label}`;
   panel.querySelector("legend").textContent = label;
-  if (key === "embed") field("mode").querySelector('[value="off"]').remove();
-  if (key === "ocr") panel.querySelector("[data-model]").remove();
+  for (const mode of UNSUPPORTED[key]) field("mode").querySelector(`[value="${mode}"]`).remove();
   const tokenState = panel.querySelector("[data-token-state]");
   tokenState.id = `${key}-token-state`;
   field("token").setAttribute("aria-describedby", tokenState.id);
@@ -675,10 +677,13 @@ for (const [key, label] of Object.entries(jobs)) {
 function renderSettings() {
   for (const [key, {field, panel, button}] of Object.entries(controls)) {
     const mode = field("mode").value;
-    panel.querySelector("[data-http]").hidden = mode !== "http";
+    panel.querySelector("[data-http]").hidden = !isServer(mode);
     const url = field("url");
-    url.disabled = savingSettings || mode !== "http";
+    url.disabled = savingSettings || !isServer(mode);
     url.required = mode === "http";
+    url.placeholder = isProvider(mode) ? "Blank uses the provider's own address" : "https://example.com";
+    const model = panel.querySelector("[data-model]");
+    if (model) model.hidden = key === "ocr" && !isProvider(mode);
     field("mode").disabled = savingSettings;
     field("remove").disabled = savingSettings;
     field("token").disabled = savingSettings || field("remove").checked;
@@ -778,11 +783,14 @@ bindForm("settings-form", "settings-state", async () => {
   const current = session;
   for (const [key, {field}] of Object.entries(controls)) {
     json[key + "_mode"] = field("mode").value;
-    if (field("mode").value !== "http") continue;
+    const mode = field("mode").value;
+    if (!isServer(mode)) continue;
     const url = field("url").value.trim();
-    if (!/^https?:\/\//i.test(url)) { field("url").focus(); throw new Error(`${jobs[key]} needs an HTTP or HTTPS address.`); }
+    if ((url || !isProvider(mode)) && !/^https?:\/\//i.test(url)) { field("url").focus(); throw new Error(`${jobs[key]} needs an HTTP or HTTPS address.`); }
     json[key + "_url"] = url;
-    if (field("model")) json[key + "_model"] = field("model").value.trim();
+    const model = field("model").value.trim();
+    if (isProvider(mode) && !model) { field("model").focus(); throw new Error(`${jobs[key]} needs a model name.`); }
+    json[key + "_model"] = model;
     if (field("remove").checked) json[key + "_token"] = "";
     else if (field("token").value) json[key + "_token"] = field("token").value;
   }
