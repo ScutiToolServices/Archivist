@@ -14,8 +14,6 @@ Search merges keyword (BM25) and vector results, then reranks them.
 
 ## Run with Docker
 
-The network `citadel_core` must exist (`docker network create citadel_core`).
-
 ```
 docker compose up -d --build
 docker compose logs archivist

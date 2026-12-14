@@ -7,12 +7,11 @@ From a clone of the repo, on the `release` branch for the latest release:
 ```bash
 git clone -b release https://github.com/ScutiToolServices/Archivist.git
 cd Archivist
-docker network create citadel_core
 docker compose up -d --build
 docker compose logs archivist
 ```
 
-Skip the network line if it already exists. Open `http://<host>:29407`, enter the setup code from the log and choose an admin password.
+Open `http://<host>:29407`, enter the setup code from the log and choose an admin password.
 
 With an NVIDIA GPU:
 
@@ -49,7 +48,7 @@ Build the latest release straight from GitHub:
 build: https://github.com/ScutiToolServices/Archivist.git#release
 ```
 
-A container on the same network can share a token through `ARCHIVIST_INTERNAL_TOKEN_FILE`: Archivist writes a random token there on first start and accepts it like any other. It is not listed on the admin page and cannot name users.
+A container that shares the token file can share a token through `ARCHIVIST_INTERNAL_TOKEN_FILE`: Archivist writes a random token there on first start and accepts it like any other. It is not listed on the admin page and cannot name users.
 
 ## Data
 
