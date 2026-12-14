@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Embeddings can also use OpenAI, and OCR OpenAI or Anthropic: choose the mode and a model name in Settings.
 

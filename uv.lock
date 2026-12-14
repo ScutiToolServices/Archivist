@@ -2383,7 +2383,7 @@ wheels = [
 
 [[package]]
 name = "scuti-archivist"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -2425,8 +2425,8 @@ requires-dist = [
     { name = "pydantic", marker = "extra == 'service'", specifier = "==2.13.4" },
     { name = "pypdfium2" },
     { name = "scuti-emb-harrier", marker = "extra == 'builtin'", url = "https://github.com/ScutiModelLibraries/scuti_emb_harrier/archive/f2936927fbce7f3cda09287a1b269563ed492a35.tar.gz" },
-    { name = "scuti-lens", url = "https://github.com/ScutiToolServices/Lens/archive/560ca01d8b5649f2e3bef70b1193bb7ae434ad7b.tar.gz" },
-    { name = "scuti-lens", extras = ["builtin"], marker = "extra == 'builtin'", url = "https://github.com/ScutiToolServices/Lens/archive/560ca01d8b5649f2e3bef70b1193bb7ae434ad7b.tar.gz" },
+    { name = "scuti-lens", url = "https://github.com/ScutiToolServices/Lens/archive/d8d66037ac86f8cf57a08431112e1e245cdaf399.tar.gz" },
+    { name = "scuti-lens", extras = ["builtin"], marker = "extra == 'builtin'", url = "https://github.com/ScutiToolServices/Lens/archive/d8d66037ac86f8cf57a08431112e1e245cdaf399.tar.gz" },
     { name = "scuti-rrk-qwen3", marker = "extra == 'builtin'", url = "https://github.com/ScutiModelLibraries/scuti_rrk_qwen3/archive/1596cd7ba9b4faf901abef55f60330918ff578e3.tar.gz" },
     { name = "starlette", marker = "extra == 'service'" },
     { name = "torch", marker = "(sys_platform == 'linux' and extra == 'builtin') or (sys_platform == 'win32' and extra == 'builtin')", index = "https://download.pytorch.org/whl/cu126" },
@@ -2462,14 +2462,14 @@ requires-dist = [
 
 [[package]]
 name = "scuti-lens"
-version = "2.0.0"
-source = { url = "https://github.com/ScutiToolServices/Lens/archive/560ca01d8b5649f2e3bef70b1193bb7ae434ad7b.tar.gz" }
+version = "2.1.0"
+source = { url = "https://github.com/ScutiToolServices/Lens/archive/d8d66037ac86f8cf57a08431112e1e245cdaf399.tar.gz" }
 dependencies = [
     { name = "httpx" },
     { name = "pillow" },
     { name = "pypdfium2" },
 ]
-sdist = { hash = "sha256:728a87bcf9654375bde03ac6abedb6405fdf65bca288c9f1f27e13134b1483d5" }
+sdist = { hash = "sha256:fd87454a3269d6941080132d2b531d226b4f1098e956ffc17bbd3ea717f39680" }
 
 [package.optional-dependencies]
 builtin = [
