@@ -170,6 +170,9 @@
         <div id="jobs" class="jobs" style="margin-top: 12px"></div>
         <label for="max-file-mb">Maximum file size (MB)</label>
         <input id="max-file-mb" type="number" min="1" max="100" required>
+        <label for="max-chunks">Maximum passages per collection</label>
+        <input id="max-chunks" type="number" min="1000" max="5000000" step="1" required aria-describedby="max-chunks-hint">
+        <p class="hint" id="max-chunks-hint">Search takes about 1 second per 100,000 passages searched.</p>
         <div class="row">
           <button id="save-settings" type="submit">Save settings</button>
           <button id="refresh-status" type="button" class="secondary">Refresh status</button>
@@ -693,6 +696,7 @@ function renderSettings() {
     busy(button, download === key);
   }
   $("max-file-mb").disabled = savingSettings;
+  $("max-chunks").disabled = savingSettings;
   $("save-settings").disabled = startingDownload || !!download;
   $("refresh-status").disabled = startingDownload;
   $("download-progress").hidden = !(startingDownload || download);
@@ -711,6 +715,7 @@ function applySettings(settings) {
     tokenState.textContent = saved ? "A token is saved. Leave blank to keep it." : "No token saved.";
   }
   $("max-file-mb").value = settings.max_file_mb ?? 20;
+  $("max-chunks").value = settings.max_chunks ?? 100000;
   renderSettings();
 }
 async function refreshStatus() {
@@ -779,7 +784,7 @@ $("refresh-status").onclick = async () => {
   busy(button, false);
 };
 bindForm("settings-form", "settings-state", async () => {
-  const json = {max_file_mb: Number($("max-file-mb").value)};
+  const json = {max_file_mb: Number($("max-file-mb").value), max_chunks: Number($("max-chunks").value)};
   const current = session;
   for (const [key, {field}] of Object.entries(controls)) {
     json[key + "_mode"] = field("mode").value;

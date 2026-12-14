@@ -82,7 +82,7 @@ To use servers instead of the built-in models, pass `embedder=HttpEmbedder(url, 
 
 ## Limits
 
-- One SQLite file; vector search compares every passage. Meant for up to about 100,000 passages.
+- One SQLite file; vector search compares every passage. A collection holds 100,000 passages by default (admin setting `max_chunks`, up to 5,000,000); search slows by about 1 second per 100,000.
 - A file is at most 20 MB (admin setting, up to 100), 500 pages and 2,000,000 characters. Larger is refused, never cut.
 - A collection keeps the embedding model it was built with. After a model change it is searched by keyword only until you reindex it.
 - Original files are not kept, only their text.

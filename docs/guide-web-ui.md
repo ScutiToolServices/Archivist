@@ -29,7 +29,7 @@ You see and manage every collection, including other owners'.
 
 **Save before downloading.** A built-in model is downloaded only with its Download button. After changing the embedding model, reindex your collections.
 
-Maximum file size is 1 to 100 MB.
+Maximum file size is 1 to 100 MB. Maximum passages per collection is 1,000 to 5,000,000 (default 100,000); search takes about 1 second per 100,000 passages searched. Lowering it deletes nothing; only new documents over the limit are refused.
 
 ## Access tokens
 

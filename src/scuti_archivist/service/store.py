@@ -40,6 +40,7 @@ class Settings:
     ocr_token: str = ""
     ocr_model: str = ""
     max_file_mb: int = 20
+    max_chunks: int = 100000
 
     @property
     def max_file_bytes(self) -> int:
@@ -107,6 +108,11 @@ class SettingsStore:
             max_file_mb = max(1, min(100, max_file_mb))
         except ValueError:
             max_file_mb = 20
+        try:
+            max_chunks = int(self._get("max_chunks") or "100000")
+            max_chunks = max(1000, min(5000000, max_chunks))
+        except ValueError:
+            max_chunks = 100000
         embed_token = self._decrypt_token("embed_token")
         rerank_token = self._decrypt_token("rerank_token")
         ocr_token = self._decrypt_token("ocr_token")
@@ -124,6 +130,7 @@ class SettingsStore:
             ocr_token=ocr_token,
             ocr_model=self._get("ocr_model"),
             max_file_mb=max_file_mb,
+            max_chunks=max_chunks,
         )
 
     def _encrypt_token(self, token: str) -> str:
@@ -143,7 +150,7 @@ class SettingsStore:
         """Update only the settings that are provided.
 
         Token fields (`embed_token`, `rerank_token`, `ocr_token`) are write-only:
-        absent keeps the saved one, "" removes it. `max_file_mb` is a whole number.
+        absent keeps the saved one, "" removes it. `max_file_mb` and `max_chunks` are whole numbers.
         """
         to_save: dict[str, str] = {}
         # A token belongs to the API it was saved for; it is never sent to another one.

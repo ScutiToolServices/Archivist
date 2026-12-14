@@ -59,7 +59,7 @@ HEALTH_TTL = 10.0
 _SETTINGS_KEYS = frozenset({
     "embed_mode", "embed_url", "embed_token", "embed_model",
     "rerank_mode", "rerank_url", "rerank_token", "rerank_model",
-    "ocr_mode", "ocr_url", "ocr_token", "ocr_model", "max_file_mb",
+    "ocr_mode", "ocr_url", "ocr_token", "ocr_model", "max_file_mb", "max_chunks",
 })
 
 
@@ -254,6 +254,7 @@ class App:
             lens=lens,
             models_dir=self._models_dir,
             max_file_bytes=settings.max_file_bytes,
+            max_chunks=settings.max_chunks,
         )
         return Holder(archivist, {"embed": embedder, "rerank": reranker, "ocr": ocr})
 
@@ -304,9 +305,9 @@ class App:
 
     async def _rebuild(self) -> None:
         """Swap in a freshly built Archivist and close the old one after its running calls finish."""
-        settings = await asyncio.to_thread(self._store.archivist_settings)
-        new_holder = self._build(settings)
         async with self._holder_lock:
+            settings = await asyncio.to_thread(self._store.archivist_settings)
+            new_holder = self._build(settings)
             old = self._holder
             self._holder = new_holder
             self._settings = settings
@@ -563,6 +564,7 @@ class App:
             "ocr_token_set": bool(s.ocr_token),
             "ocr_model": s.ocr_model,
             "max_file_mb": s.max_file_mb,
+            "max_chunks": s.max_chunks,
         })
 
     async def _save_settings(self, data: dict) -> None:
@@ -798,6 +800,10 @@ def _validate_settings(data: dict) -> None:
         value = data["max_file_mb"]
         if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100:
             raise ApiError(422, "max_file_mb must be a whole number from 1 to 100.")
+    if "max_chunks" in data:
+        value = data["max_chunks"]
+        if isinstance(value, bool) or not isinstance(value, int) or not 1000 <= value <= 5000000:
+            raise ApiError(422, "max_chunks must be a whole number from 1000 to 5000000.")
 
 
 class TokenMiddleware:
