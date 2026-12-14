@@ -1,0 +1,54 @@
+[project]
+name = "scuti-archivist"
+version = "0.1.0"
+description = "Search-only RAG tool: collections, chunking, embeddings and hybrid search"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "httpx>=0.27",
+    "numpy",
+    "pypdfium2",
+    "Pillow",
+    "scuti-lens @ https://github.com/ScutiToolServices/Lens/archive/f3503584298c5b0d707b33efaaabe96d2264459a.tar.gz",
+]
+
+[project.optional-dependencies]
+builtin = [
+    "torch",
+    "scuti-emb-harrier @ https://github.com/ScutiModelLibraries/scuti_emb_harrier/archive/f2936927fbce7f3cda09287a1b269563ed492a35.tar.gz",
+    "scuti-rrk-qwen3 @ https://github.com/ScutiModelLibraries/scuti_rrk_qwen3/archive/1596cd7ba9b4faf901abef55f60330918ff578e3.tar.gz",
+    "scuti-lens[builtin] @ https://github.com/ScutiToolServices/Lens/archive/f3503584298c5b0d707b33efaaabe96d2264459a.tar.gz",
+]
+service = ["starlette", "uvicorn==0.49.0", "mcp==1.28.0", "pydantic==2.13.4", "cryptography>=44"]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/scuti_archivist"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"web/index.html" = "scuti_archivist/service/web/index.html"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+# Torch from the CUDA 12.6 index on Linux and Windows (macOS uses PyPI).
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[project.scripts]
+archivist = "scuti_archivist.service.run:main"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]

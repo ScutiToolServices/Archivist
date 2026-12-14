@@ -1,0 +1,36 @@
+# Archivist: search-only RAG tool (collections, chunking, embeddings, hybrid search).
+# Start: docker compose up -d --build
+# With an NVIDIA GPU: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+
+name: archivist
+
+services:
+  archivist:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    build:
+      context: .
+      args:
+        BUILTIN: ${BUILTIN:-1}
+    restart: unless-stopped
+    environment:
+      SERVICE_DATA_DIR: /data
+      SERVICE_HOST: 0.0.0.0
+      SERVICE_PORT: 29407
+    ports:
+      - "${SERVICE_BIND:-0.0.0.0}:${SERVICE_PORT:-29407}:29407"
+    volumes:
+      - archivist_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:29407/health', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      start_period: 30s
+    networks: [citadel]
+
+volumes:
+  archivist_data:
+
+networks:
+  citadel:
+    name: citadel_core
+    external: true

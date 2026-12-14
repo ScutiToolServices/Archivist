@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archivist — Admin</title>
+<style>
+  :root { color-scheme: light dark;
+    --bg: #f4f4f5; --card: #fff; --text: #18181b; --muted: #52525b;
+    --line: #777780; --accent: #b3470f; --on-accent: #fff;
+    --bad: #b91c1c; --on-bad: #fff; --good: #166534; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #18181b; --card: #242427; --text: #f4f4f5; --muted: #b8b8c0;
+      --line: #818189; --accent: #f28a4b; --on-accent: #1c1008;
+      --bad: #fca5a5; --on-bad: #241010; --good: #86efac; }
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--text); overflow-wrap: anywhere;
+    font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .shell, #admin { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .shell { padding: clamp(8px, 3vw, 16px); }
+  header, .row, .record { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  header, .record { justify-content: space-between; }
+  h1 { font-size: 1.6rem; margin: 0 0 2px; letter-spacing: -.01em; }
+  h2, dialog h2 { font-size: 1.25rem; margin: 0 0 10px; }
+  h3 { font-size: 1rem; margin: 0 0 8px; }
+  section, dialog { background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px; }
+  dialog { width: min(32rem, calc(100% - 24px)); max-height: calc(100dvh - 24px); }
+  dialog::backdrop { background: rgb(0 0 0 / .55); }
+  dialog .row { justify-content: flex-end; }
+  .hint, [role=status] { margin: 4px 0 0; font-size: .9rem; color: var(--muted); }
+  .hint + .row, form .row { margin-top: 12px; }
+  [role=status] { min-height: 1.5em; }
+  .bad { color: var(--bad); } .good { color: var(--good); }
+  .grid, .jobs { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .jobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .panel, fieldset { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+  legend { font-weight: 700; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: .92rem; }
+  input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; padding: 8px 10px;
+    font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  input[type=number] { max-width: 8rem; }
+  input::file-selector-button { font: inherit; }
+  textarea { resize: vertical; }
+  .check { display: flex; min-height: 44px; gap: 8px; align-items: center; }
+  .check input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+  button { position: relative; min-height: 44px; min-width: min(100px, 100%); max-width: 100%;
+    padding: 8px 16px; font: inherit; font-weight: 600; overflow-wrap: anywhere; border-radius: 999px;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  button.secondary { background: var(--card); color: var(--text); border-color: var(--line); }
+  button.danger { background: var(--bad); color: var(--on-bad); border-color: var(--bad); }
+  button:disabled { opacity: .65; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .tag { display: inline-block; font-size: .82rem; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); }
+  .brand { font-size: .72rem; vertical-align: middle; }
+  .list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .list > li { padding: 10px 0; border-top: 1px solid var(--line); }
+  .record > div { flex: 1 1 13rem; }
+  .excerpt { white-space: pre-wrap; margin: 8px 0 0; }
+  code { overflow-wrap: anywhere; }
+  #token-value { display: block; padding: 8px; background: var(--bg); border-radius: 8px; }
+  progress { display: block; width: 100%; height: 8px; margin: 8px 0; accent-color: var(--accent); }
+  button[aria-busy=true] .button-label { opacity: 0; }
+  button[aria-busy=true]::after { content: ''; position: absolute; inset: 0; margin: auto;
+    width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent;
+    border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { button[aria-busy=true]::after { animation: none; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div>
+      <h1>Archivist <span class="tag brand">admin</span></h1>
+      <p class="hint" id="service-state" role="status">Checking service…</p>
+    </div>
+    <button type="button" class="secondary" id="signout" hidden>Sign out</button>
+  </header>
+
+  <section id="setup" aria-labelledby="setup-heading" hidden>
+    <h2 id="setup-heading">First run</h2>
+    <p class="hint">The setup code is printed to the service log (for Docker: <code>docker compose logs</code>).</p>
+    <form id="setup-form">
+      <label for="setup-code">Setup code</label>
+      <input id="setup-code" type="text" autocomplete="off" spellcheck="false" required>
+      <label for="setup-password">New admin password</label>
+      <input id="setup-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required aria-describedby="setup-rule">
+      <p class="hint" id="setup-rule">12–200 printable ASCII characters. No spaces at either end.</p>
+      <div class="row"><button type="submit">Set password</button></div>
+      <p id="setup-state" role="status"></p>
+    </form>
+  </section>
+
+  <section id="signin" aria-labelledby="signin-heading" hidden>
+    <h2 id="signin-heading">Sign in</h2>
+    <form id="signin-form">
+      <label for="signin-password">Admin password</label>
+      <input id="signin-password" type="password" autocomplete="current-password" required>
+      <div class="row"><button type="submit">Sign in</button></div>
+      <p id="signin-state" role="status"></p>
+    </form>
+  </section>
+
+  <div id="admin" hidden>
+    <section aria-labelledby="library-heading">
+      <h2 id="library-heading" tabindex="-1">Library</h2>
+      <p class="hint" id="library-counts"></p>
+      <div class="grid" style="margin-top: 12px">
+        <div class="panel">
+          <h3>Collections and documents</h3>
+          <div class="row">
+            <button id="new-collection" type="button">New collection</button>
+            <button id="refresh-library" type="button" class="secondary">Refresh library</button>
+          </div>
+          <label for="collection">Collection</label>
+          <select id="collection"><option value="">Choose a collection</option></select>
+          <p id="library-state" role="status"></p>
+          <div id="collection-detail" hidden>
+            <h3 id="collection-title"></h3>
+            <p class="hint" id="collection-meta"></p>
+            <div class="row" style="margin-top: 8px">
+              <button id="share" type="button" class="secondary">Change sharing</button>
+              <button id="new-text" type="button" class="secondary">Add text</button>
+              <button id="reindex" type="button" class="secondary">Reindex</button>
+              <button id="delete-collection" type="button" class="secondary">Delete collection</button>
+            </div>
+            <form id="upload-form">
+              <label for="files">Files to upload</label>
+              <input id="files" type="file" multiple required accept=".txt,.md,.html,.htm,.docx,.pdf,.png,.jpg,.jpeg,.webp" aria-describedby="upload-hint">
+              <p class="hint" id="upload-hint">Choose one or more files to add to this collection.</p>
+              <div class="row"><button type="submit">Upload files</button></div>
+            </form>
+            <progress id="library-progress" aria-label="Library operation progress" hidden></progress>
+            <p id="operation-state" role="status"></p>
+            <ul id="upload-errors" hidden></ul>
+            <h3>Documents</h3>
+            <p id="documents-state" role="status"></p>
+            <ul class="list" id="documents" aria-label="Documents"></ul>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Search documents</h3>
+          <form id="search-form" role="search" aria-label="Search documents">
+            <label for="query">Search query</label>
+            <input id="query" type="search" maxlength="4000" required>
+            <label for="scope">Search in</label>
+            <select id="scope"><option value="">All collections</option></select>
+            <label for="top-k">Maximum hits</label>
+            <input id="top-k" type="number" min="1" max="50" value="5" required>
+            <div class="row"><button type="submit">Search</button></div>
+          </form>
+          <p id="search-state" role="status"></p>
+          <ul id="search-warnings" class="bad" aria-label="Search warnings" hidden></ul>
+          <ol id="hits" class="list" aria-label="Search hits"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <p class="hint">Settings are saved in the service database. Save a mode change before downloading its built-in model.</p>
+      <form id="settings-form">
+        <div id="jobs" class="jobs" style="margin-top: 12px"></div>
+        <label for="max-file-mb">Maximum file size (MB)</label>
+        <input id="max-file-mb" type="number" min="1" max="100" required>
+        <div class="row">
+          <button id="save-settings" type="submit">Save settings</button>
+          <button id="refresh-status" type="button" class="secondary">Refresh status</button>
+        </div>
+        <p id="settings-state" role="status"></p>
+        <progress id="download-progress" aria-label="Model download progress" hidden></progress>
+        <p id="download-state" role="status"></p>
+      </form>
+      <details>
+        <summary>Change admin password</summary>
+        <form id="password-form">
+          <label for="changed-password">New admin password</label>
+          <input id="changed-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required aria-describedby="password-rule">
+          <p class="hint" id="password-rule">12–200 printable ASCII characters. No spaces at either end.</p>
+          <div class="row"><button type="submit">Change password</button></div>
+          <p id="password-state" role="status"></p>
+        </form>
+      </details>
+    </section>
+
+    <section aria-labelledby="tokens-heading">
+      <h2 id="tokens-heading">Access tokens</h2>
+      <p class="hint">Use these tokens as <code>Authorization: Bearer &lt;token&gt;</code> on API requests.</p>
+      <form id="token-form">
+        <label for="token-name">Token name</label>
+        <input id="token-name" type="text" maxlength="80" required>
+        <label class="check"><input id="delegate" type="checkbox" aria-describedby="delegate-hint"> Allow delegation</label>
+        <p class="hint" id="delegate-hint">A delegated token can act for named users. Enable this only for trusted integrations such as Armory.</p>
+        <div class="row"><button id="create-token" type="submit">Make new token</button></div>
+      </form>
+      <p id="tokens-state" role="status"></p>
+      <div class="panel" id="token-reveal" hidden>
+        <h3 id="token-heading" tabindex="-1">New token — shown once</h3>
+        <code id="token-value"></code>
+        <div class="row" style="margin-top: 8px">
+          <button id="copy-token" type="button" class="secondary">Copy</button>
+          <button id="done-token" type="button">Done</button>
+        </div>
+        <p id="copy-state" role="status"></p>
+      </div>
+      <ul class="list" id="tokens" aria-label="Access tokens"></ul>
+    </section>
+  </div>
+</main>
+
+<dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-message"></p>
+    <div class="row">
+      <button type="submit" value="cancel" class="secondary" id="confirm-cancel">Cancel</button>
+      <button type="submit" value="ok" id="confirm-ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="collection-dialog" aria-labelledby="new-collection-title">
+  <form id="collection-form">
+    <h2 id="new-collection-title">New collection</h2>
+    <label for="collection-name">Collection name</label>
+    <input id="collection-name" type="text" maxlength="80" required autofocus>
+    <label class="check"><input id="new-shared" type="checkbox"> Shared</label>
+    <p id="collection-form-state" role="status"></p>
+    <div class="row">
+      <button type="button" class="secondary" data-close>Cancel</button>
+      <button type="submit">Create collection</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="text-dialog" aria-labelledby="new-text-title">
+  <form id="text-form">
+    <h2 id="new-text-title">Add text</h2>
+    <p class="hint" id="text-destination"></p>
+    <label for="text-title">Document title</label>
+    <input id="text-title" type="text" maxlength="200" required autofocus>
+    <label for="text-content">Document text</label>
+    <textarea id="text-content" rows="6" required></textarea>
+    <p id="text-form-state" role="status"></p>
+    <div class="row">
+      <button type="button" class="secondary" data-close>Cancel</button>
+      <button type="submit">Add text</button>
+    </div>
+  </form>
+</dialog>
+
+<template id="job-template">
+  <fieldset>
+    <legend></legend>
+    <label data-label="mode">Mode</label>
+    <select data-field="mode"><option value="builtin">Built-in</option><option value="http">HTTP</option><option value="off">Off</option></select>
+    <div data-http hidden>
+      <label data-label="url">HTTP address</label>
+      <input data-field="url" type="url" placeholder="https://example.com">
+      <label data-label="token">HTTP token</label>
+      <input data-field="token" type="password" autocomplete="off" maxlength="500">
+      <p class="hint" data-token-state></p>
+      <label class="check" data-remove-row hidden><input data-field="remove" type="checkbox"> Remove saved token</label>
+      <div data-model>
+        <label data-label="model">HTTP model (optional)</label>
+        <input data-field="model" type="text" spellcheck="false">
+      </div>
+    </div>
+    <p class="hint" data-ready></p>
+    <div class="row" style="margin-top: 8px"><button data-download type="button" class="secondary">Download</button></div>
+  </fieldset>
+</template>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LIB = "library/";
+const collectionPath = id => LIB + "collections/" + encodeURIComponent(id);
+let password = "";
+let session = new AbortController();
+
+// The trailing-slash root (including a ServiceHub prefix) and the /admin alias
+// resolve relative paths differently; both point at the same service root.
+const root = location.pathname.endsWith("/admin/") ? "../" : "";
+async function api(path, {method = "GET", json, file, publicRoute = false, signal} = {}) {
+  const current = session;
+  const headers = {};
+  if (!publicRoute) headers["X-Admin-Password"] = password;
+  if (json !== undefined) headers["Content-Type"] = "application/json";
+  if (file) headers["Content-Type"] = "application/octet-stream";
+  const response = await fetch(root + "admin/api/" + path, {
+    method, headers, body: file ?? (json === undefined ? undefined : JSON.stringify(json)),
+    signal: signal ?? current.signal, cache: "no-store", redirect: "error",
+  });
+  const data = await response.json().catch(() => null);
+  if (current.signal.aborted || signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+  if (!response.ok) {
+    const error = new Error(data?.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    if (!publicRoute && response.status === 401 && !$("admin").hidden) {
+      signOut("Session ended. Please sign in again.");
+      throw new DOMException("Cancelled", "AbortError");
+    }
+    throw error;
+  }
+  return data ?? {};
+}
+
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+function say(id, text = "", kind = "") {
+  $(id).textContent = text;
+  $(id).className = kind;
+}
+function report(id, error) {
+  if (error.name !== "AbortError") say(id, error.message || "Request failed.", "bad");
+}
+function busy(button, active) {
+  if (!button) return;
+  if (!button.firstElementChild) button.replaceChildren(node("span", button.textContent, "button-label"));
+  button.setAttribute("aria-busy", String(active));
+  if (active) button.setAttribute("aria-disabled", "true");
+  else button.removeAttribute("aria-disabled");
+}
+function working(button) { return button.getAttribute("aria-busy") === "true"; }
+function bindForm(id, status, work, pending = "Working…") {
+  const form = $(id);
+  const button = form.querySelector("button[type=submit]");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (button.disabled || working(button)) return;
+    busy(button, true);
+    say(status, pending);
+    try { await work(); }
+    catch (error) { report(status, error); }
+    finally { busy(button, false); }
+  });
+}
+function show(view, focus) {
+  for (const id of ["setup", "signin", "admin"]) $(id).hidden = id !== view;
+  $("signout").hidden = view !== "admin";
+  if (focus) $(focus).focus();
+}
+function ask(title, message, action, destructive = false) {
+  const dialog = $("confirm");
+  const ok = $("confirm-ok"), cancel = $("confirm-cancel");
+  $("confirm-title").textContent = title;
+  $("confirm-message").textContent = message;
+  ok.textContent = action;
+  ok.className = destructive ? "danger" : "";
+  ok.toggleAttribute("autofocus", !destructive);
+  cancel.toggleAttribute("autofocus", destructive);
+  dialog.returnValue = "";
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), {once: true});
+    dialog.showModal();
+  });
+}
+for (const dialog of document.querySelectorAll("dialog:has([data-close])")) {
+  const submit = dialog.querySelector("button[type=submit]");
+  const close = () => { if (!working(submit)) dialog.close(); };
+  dialog.querySelector("[data-close]").addEventListener("click", close);
+  dialog.addEventListener("cancel", event => { if (working(submit)) event.preventDefault(); });
+}
+
+// Library: collection metadata comes from the list. There is no individual GET.
+let collections = [];
+let libraryBusy = false;
+let documentsRequest;
+const selected = () => collections.find(c => String(c.id) === $("collection").value);
+function option(value, text) {
+  const el = node("option", text);
+  el.value = value;
+  return el;
+}
+function renderCollections(preferred = $("collection").value) {
+  for (const [id, empty, value] of [["collection", "Choose a collection", preferred], ["scope", "All collections", $("scope").value]]) {
+    const select = $(id);
+    select.replaceChildren(option("", empty), ...collections.map(c => option(c.id, `${c.name} (${c.owner || "operator"})`)));
+    const keep = collections.some(c => String(c.id) === value);
+    select.value = keep ? value : "";
+    if (id === "scope" && value && !keep) clearSearch();
+  }
+  const c = selected();
+  $("collection-detail").hidden = !c;
+  if (!c) {
+    $("collection-title").textContent = "";
+    $("collection-meta").textContent = "";
+    $("upload-form").reset();
+    return;
+  }
+  $("collection-title").textContent = c.name;
+  $("collection-meta").textContent = `${c.shared ? "Shared" : "Private"} · Owner: ${c.owner || "operator"} · ${c.documents} documents · ${c.chunks} chunks · Model: ${c.embed_model || "not indexed"}`;
+}
+async function loadCollections(preferred = $("collection").value) {
+  const data = await api(LIB + "collections");
+  collections = data.collections ?? [];
+  renderCollections(preferred);
+  say("library-state", collections.length ? "" : "No collections yet. Create one to add documents.");
+}
+function setLibraryBusy(active) {
+  libraryBusy = active;
+  for (const id of ["collection", "new-collection", "refresh-library", "new-text", "share", "reindex", "delete-collection", "files"]) $(id).disabled = active;
+  $("upload-form").querySelector("button").disabled = active;
+  for (const button of $("documents").querySelectorAll("button")) button.disabled = active;
+}
+async function loadDocuments() {
+  documentsRequest?.abort();
+  $("documents").replaceChildren();
+  const c = selected();
+  if (!c) return;
+  const controller = new AbortController();
+  documentsRequest = controller;
+  say("documents-state", "Loading documents…");
+  try {
+    const data = await api(collectionPath(c.id) + "/documents", {signal: controller.signal});
+    if (documentsRequest !== controller || controller.signal.aborted) return;
+    const docs = data.documents ?? [];
+    for (const doc of docs) {
+      const row = node("li", null, "record");
+      const info = node("div");
+      info.append(node("strong", doc.title), node("p", `${doc.source || "Added as text"} · ${doc.chunks} chunks`, "hint"));
+      const remove = node("button", "Delete", "secondary");
+      remove.type = "button";
+      remove.disabled = libraryBusy;
+      remove.setAttribute("aria-label", `Delete document: ${doc.title}`);
+      remove.onclick = async () => {
+        if (!await ask("Delete document", `Delete “${doc.title}” and its chunks?`, "Delete", true)) return;
+        await libraryAction(remove, "Deleting document…", async () => {
+          await api(LIB + "documents/" + encodeURIComponent(doc.id), {method: "DELETE"});
+          say("operation-state", "Document deleted.", "good");
+          $("collection-title").setAttribute("tabindex", "-1");
+          $("collection-title").focus();
+          await reloadAfterWrite();
+        });
+      };
+      row.append(info, remove);
+      $("documents").append(row);
+    }
+    say("documents-state", docs.length ? `${docs.length} documents.` : "No documents yet.");
+  } catch (error) {
+    if (documentsRequest === controller && !controller.signal.aborted) report("documents-state", error);
+  }
+}
+async function reloadAfterWrite(preferred) {
+  try { await loadCollections(preferred); }
+  catch (error) { report("library-state", error); }
+  if (!session.signal.aborted && !$("admin").hidden) {
+    void refreshStatus(); // the totals above the library changed with this write
+    await loadDocuments();
+  }
+}
+async function libraryAction(button, message, work, progress = false) {
+  if (libraryBusy) return;
+  const current = session;
+  const meter = $("library-progress");
+  busy(button, true);
+  setLibraryBusy(true);
+  say("operation-state", message);
+  $("upload-errors").replaceChildren();
+  $("upload-errors").hidden = true;
+  meter.removeAttribute("value");
+  meter.hidden = !progress;
+  try { await work(meter); }
+  catch (error) { report("operation-state", error); }
+  finally {
+    busy(button, false);
+    if (current === session) {
+      meter.hidden = true;
+      setLibraryBusy(false);
+      if (document.activeElement === document.body && button.isConnected && button.getClientRects().length) button.focus();
+    }
+  }
+}
+$("collection").onchange = () => {
+  $("upload-form").reset();
+  say("operation-state");
+  $("upload-errors").hidden = true;
+  renderCollections();
+  void loadDocuments();
+};
+$("refresh-library").onclick = async () => {
+  const button = $("refresh-library");
+  if (libraryBusy || working(button)) return;
+  const current = session;
+  busy(button, true);
+  setLibraryBusy(true);
+  say("library-state", "Refreshing library…");
+  try { await loadCollections(); await loadDocuments(); }
+  catch (error) { report("library-state", error); }
+  finally {
+    busy(button, false);
+    if (current === session) {
+      setLibraryBusy(false);
+      if (document.activeElement === document.body) button.focus();
+    }
+  }
+};
+$("new-collection").onclick = () => {
+  $("collection-form").reset();
+  say("collection-form-state");
+  $("collection-dialog").showModal();
+};
+bindForm("collection-form", "collection-form-state", async () => {
+  const name = $("collection-name").value.trim();
+  if (!name) throw new Error("Enter a collection name.");
+  const c = await api(LIB + "collections", {method: "POST", json: {name, shared: $("new-shared").checked}});
+  $("collection-dialog").close();
+  $("upload-form").reset();
+  await libraryAction($("new-collection"), "Loading new collection…", async () => {
+    await reloadAfterWrite(String(c.id));
+    say("operation-state", "Collection created.", "good");
+  });
+});
+$("new-text").onclick = () => {
+  const c = selected();
+  if (!c) return;
+  $("text-form").reset();
+  say("text-form-state");
+  $("text-destination").textContent = `Collection: ${c.name}`;
+  $("text-dialog").showModal();
+};
+bindForm("text-form", "text-form-state", async () => {
+  const c = selected(), title = $("text-title").value.trim(), text = $("text-content").value;
+  if (!title || !text.trim()) throw new Error("Enter a title and document text.");
+  await api(collectionPath(c.id) + "/texts", {method: "POST", json: {title, text}});
+  $("text-dialog").close();
+  $("text-form").reset();
+  await libraryAction($("new-text"), "Refreshing documents…", async () => {
+    say("operation-state", "Text added.", "good");
+    await reloadAfterWrite();
+  });
+}, "Adding and indexing text…");
+$("share").onclick = async () => {
+  const c = selected();
+  if (!c || !await ask("Change sharing", c.shared ? `Make “${c.name}” private?` : `Share “${c.name}” with other Archivist users?`, c.shared ? "Make private" : "Share collection")) return;
+  await libraryAction($("share"), "Updating sharing…", async () => {
+    await api(collectionPath(c.id), {method: "PATCH", json: {shared: !c.shared}});
+    say("operation-state", c.shared ? "Collection is private." : "Collection is shared.", "good");
+    await reloadAfterWrite();
+  });
+};
+$("delete-collection").onclick = async () => {
+  const c = selected();
+  if (!c || !await ask("Delete collection", `Delete “${c.name}” and all its documents and chunks?`, "Delete", true)) return;
+  await libraryAction($("delete-collection"), "Deleting collection…", async () => {
+    await api(collectionPath(c.id), {method: "DELETE"});
+    collections = collections.filter(item => item !== c);
+    $("upload-form").reset();
+    renderCollections("");
+    await reloadAfterWrite("");
+    if (!$("admin").hidden) {
+      say("library-state", "Collection deleted.", "good");
+      $("library-heading").focus();
+    }
+  });
+};
+$("reindex").onclick = async () => {
+  const c = selected();
+  if (!c || !await ask("Reindex collection", `Rebuild the search index for “${c.name}” with the current embedding model?`, "Reindex")) return;
+  await libraryAction($("reindex"), "Reindexing collection…", async () => {
+    try {
+      await api(collectionPath(c.id) + "/reindex", {method: "POST"});
+      say("operation-state", "Reindex complete.", "good");
+    } finally { if (!$("admin").hidden) await reloadAfterWrite(); }
+  }, true);
+};
+$("upload-form").onsubmit = async event => {
+  event.preventDefault();
+  const c = selected(), files = Array.from($("files").files);
+  if (!c || !files.length) return;
+  await libraryAction($("upload-form").querySelector("button"), "Starting upload…", async meter => {
+    let done = 0;
+    const failures = $("upload-errors");
+    meter.max = files.length;
+    meter.value = 0;
+    for (const [index, file] of files.entries()) {
+      say("operation-state", `Uploading and indexing ${index + 1} of ${files.length}: ${file.name}`);
+      try {
+        const query = new URLSearchParams({name: file.name});
+        await api(collectionPath(c.id) + "/files?" + query, {method: "POST", file});
+        done++;
+      } catch (error) {
+        if (error.name === "AbortError") throw error;
+        failures.append(node("li", `${file.name}: ${error.message}`));
+        failures.hidden = false;
+      }
+      meter.value = index + 1;
+    }
+    $("upload-form").reset();
+    say("operation-state", `Added ${done} of ${files.length} files.${done < files.length ? " Select only the failed files to retry." : ""}`, done === files.length ? "good" : "bad");
+    await reloadAfterWrite();
+  }, true);
+};
+
+// Explicit submit; edits or a scope change discard old results and cancel in-flight search.
+let searchRequest;
+function clearSearch() {
+  searchRequest?.abort();
+  searchRequest = null;
+  $("hits").replaceChildren();
+  $("search-warnings").replaceChildren();
+  $("search-warnings").hidden = true;
+  busy($("search-form").querySelector("button"), false);
+  say("search-state");
+}
+$("search-form").addEventListener("input", clearSearch);
+$("search-form").addEventListener("change", event => { if (event.target === $("scope")) clearSearch(); });
+$("search-form").onsubmit = async event => {
+  event.preventDefault();
+  const button = $("search-form").querySelector("button");
+  if (working(button)) return;
+  clearSearch();
+  const query = $("query").value.trim();
+  if (!query) { say("search-state", "Enter a search query.", "bad"); return; }
+  const controller = new AbortController();
+  searchRequest = controller;
+  const json = {query, top_k: Number($("top-k").value)};
+  if ($("scope").value) json.collection_id = $("scope").value;
+  busy(button, true);
+  say("search-state", "Searching…");
+  try {
+    const data = await api(LIB + "search", {method: "POST", json, signal: controller.signal});
+    if (searchRequest !== controller || controller.signal.aborted) return;
+    const hits = data.hits ?? [], warnings = data.warnings ?? [];
+    $("search-warnings").replaceChildren(...warnings.map(w => node("li", w)));
+    $("search-warnings").hidden = !warnings.length;
+    for (const hit of hits) {
+      const item = node("li");
+      const score = Number.isFinite(hit.score) ? hit.score.toFixed(4) : "—";
+      item.append(node("h3", hit.title || "Untitled"),
+        node("p", `${hit.collection} · Page ${hit.page ?? "not available"} · Score ${score}`, "hint"),
+        node("p", hit.text, "excerpt"));
+      $("hits").append(item);
+    }
+    say("search-state", (hits.length ? `${hits.length} hits${data.reranked ? " (reranked)" : ""}.` : "No hits found.") + (warnings.length ? " See search warnings below." : ""));
+  } catch (error) {
+    if (searchRequest === controller && !controller.signal.aborted) report("search-state", error);
+  } finally { if (searchRequest === controller) busy(button, false); }
+};
+
+// Settings and one service-wide download at a time.
+const jobs = {embed: "Embedding · Harrier", rerank: "Reranking · Qwen3", ocr: "OCR · Lens"};
+const controls = {};
+let savedSettings = {}, download = null, startingDownload = false, savingSettings = false, statusKnown = false;
+let statusTimer, statusRequest;
+for (const [key, label] of Object.entries(jobs)) {
+  const panel = $("job-template").content.firstElementChild.cloneNode(true);
+  const field = name => panel.querySelector(`[data-field="${name}"]`);
+  for (const input of panel.querySelectorAll("[data-field]")) input.id = `${key}-${input.dataset.field}`;
+  for (const labelEl of panel.querySelectorAll("[data-label]")) labelEl.htmlFor = `${key}-${labelEl.dataset.label}`;
+  panel.querySelector("legend").textContent = label;
+  if (key === "embed") field("mode").querySelector('[value="off"]').remove();
+  if (key === "ocr") panel.querySelector("[data-model]").remove();
+  const tokenState = panel.querySelector("[data-token-state]");
+  tokenState.id = `${key}-token-state`;
+  field("token").setAttribute("aria-describedby", tokenState.id);
+  const button = panel.querySelector("[data-download]");
+  button.setAttribute("aria-label", `Download ${label.split(" · ")[0].toLowerCase()} model`);
+  button.onclick = () => void startDownload(key);
+  field("mode").onchange = renderSettings;
+  field("remove").onchange = () => { field("token").disabled = field("remove").checked; };
+  controls[key] = {field, panel, button, tokenState, ready: panel.querySelector("[data-ready]")};
+  $("jobs").append(panel);
+}
+function renderSettings() {
+  for (const [key, {field, panel, button}] of Object.entries(controls)) {
+    const mode = field("mode").value;
+    panel.querySelector("[data-http]").hidden = mode !== "http";
+    const url = field("url");
+    url.disabled = savingSettings || mode !== "http";
+    url.required = mode === "http";
+    field("mode").disabled = savingSettings;
+    field("remove").disabled = savingSettings;
+    field("token").disabled = savingSettings || field("remove").checked;
+    if (field("model")) field("model").disabled = savingSettings;
+    button.hidden = mode !== "builtin";
+    button.disabled = !statusKnown || savedSettings[key + "_mode"] !== "builtin" || startingDownload || !!download || savingSettings;
+    busy(button, download === key);
+  }
+  $("max-file-mb").disabled = savingSettings;
+  $("save-settings").disabled = startingDownload || !!download;
+  $("refresh-status").disabled = startingDownload;
+  $("download-progress").hidden = !(startingDownload || download);
+}
+function applySettings(settings) {
+  savedSettings = settings;
+  for (const [key, {field, panel, tokenState}] of Object.entries(controls)) {
+    const saved = settings[key + "_token_set"];
+    field("mode").value = settings[key + "_mode"] ?? "builtin";
+    field("url").value = settings[key + "_url"] ?? "";
+    if (field("model")) field("model").value = settings[key + "_model"] ?? "";
+    field("token").value = "";
+    field("token").disabled = false;
+    field("remove").checked = false;
+    panel.querySelector("[data-remove-row]").hidden = !saved;
+    tokenState.textContent = saved ? "A token is saved. Leave blank to keep it." : "No token saved.";
+  }
+  $("max-file-mb").value = settings.max_file_mb ?? 20;
+  renderSettings();
+}
+async function refreshStatus() {
+  if (statusRequest) return statusRequest;
+  clearTimeout(statusTimer);
+  const current = session;
+  statusRequest = (async () => {
+    const before = download;
+    try {
+      const data = await api("status");
+      statusKnown = true;
+      download = data.downloading || null;
+      for (const [key, {ready}] of Object.entries(controls)) {
+        ready.textContent = `${jobs[key].split(" · ")[0]}: ${savedSettings[key + "_mode"] === "off" ? "Off" : data.ready?.[key] ? "Ready" : "Not ready"}`;
+      }
+      $("library-counts").textContent = `${data.collections ?? 0} collections · ${data.documents ?? 0} documents · ${data.chunks ?? 0} chunks (last status check)`;
+      if (download) {
+        say("download-state", `Downloading ${jobs[download] ?? "model"}…`);
+        statusTimer = setTimeout(() => void refreshStatus(), 2000);
+      } else if (before) {
+        const ready = data.ready?.[before];
+        say("download-state", ready ? "Download finished. The model is ready." : "Download ended, but the model is not ready. Check the service log or try again.", ready ? "good" : "bad");
+      } else say("download-state");
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        statusKnown = false;
+        say("download-state", `Status unavailable: ${error.message} Use Refresh status to check again.`, "bad");
+      }
+    } finally {
+      if (current === session) { statusRequest = null; renderSettings(); }
+    }
+  })();
+  return statusRequest;
+}
+async function startDownload(key) {
+  const {button} = controls[key];
+  if (button.disabled || button.hidden) return;
+  const current = session;
+  startingDownload = true;
+  renderSettings();
+  say("download-state", `Starting download for ${jobs[key]}…`);
+  try {
+    // Let an older manual status check finish before posting the new job.
+    if (statusRequest) await statusRequest;
+    if (current !== session || download) return;
+    await api("download", {method: "POST", json: {which: key}});
+    download = key;
+    await refreshStatus();
+  } catch (error) {
+    if (error.status === 409) await refreshStatus();
+    else report("download-state", error);
+  } finally {
+    if (current === session) {
+      startingDownload = false;
+      renderSettings();
+      if (!button.disabled && document.activeElement === document.body) button.focus();
+    }
+  }
+}
+$("refresh-status").onclick = async () => {
+  const button = $("refresh-status");
+  if (working(button)) return;
+  busy(button, true);
+  say("download-state", "Checking status…");
+  await refreshStatus();
+  busy(button, false);
+};
+bindForm("settings-form", "settings-state", async () => {
+  const json = {max_file_mb: Number($("max-file-mb").value)};
+  const current = session;
+  for (const [key, {field}] of Object.entries(controls)) {
+    json[key + "_mode"] = field("mode").value;
+    if (field("mode").value !== "http") continue;
+    const url = field("url").value.trim();
+    if (!/^https?:\/\//i.test(url)) { field("url").focus(); throw new Error(`${jobs[key]} needs an HTTP or HTTPS address.`); }
+    json[key + "_url"] = url;
+    if (field("model")) json[key + "_model"] = field("model").value.trim();
+    if (field("remove").checked) json[key + "_token"] = "";
+    else if (field("token").value) json[key + "_token"] = field("token").value;
+  }
+  savingSettings = true;
+  renderSettings();
+  try {
+    const settings = await api("settings", {method: "PUT", json});
+    applySettings(settings.embed_mode ? settings : await api("settings"));
+    say("settings-state", "Settings saved.", "good");
+    if (statusRequest) await statusRequest;
+    if (current === session) void refreshStatus();
+  } finally {
+    if (current === session) {
+      savingSettings = false;
+      renderSettings();
+    }
+  }
+});
+
+// Access tokens are never persisted in the browser and cannot be revealed twice.
+let tokenList = [];
+function renderTokens() {
+  $("tokens").replaceChildren();
+  for (const token of tokenList) {
+    const row = node("li", null, "record");
+    const info = node("div");
+    info.append(node("strong", token.name), node("p", `${token.delegate ? "Can delegate" : "No delegation"} · ${new Date(token.created * 1000).toLocaleString()}`, "hint"));
+    const revoke = node("button", "Revoke", "secondary");
+    revoke.type = "button";
+    revoke.setAttribute("aria-label", `Revoke token: ${token.name}`);
+    revoke.onclick = async () => {
+      if (working(revoke) || !await ask("Revoke token", `Revoke “${token.name}”? It cannot be used again.`, "Revoke", true)) return;
+      busy(revoke, true);
+      try {
+        await api("tokens/" + encodeURIComponent(token.id), {method: "DELETE"});
+        tokenList = tokenList.filter(entry => entry.id !== token.id);
+        renderTokens();
+        say("tokens-state", "Token revoked.", "good");
+        ($("token-reveal").hidden ? $("create-token") : $("done-token")).focus();
+      } catch (error) { report("tokens-state", error); }
+      finally { busy(revoke, false); }
+    };
+    row.append(info, revoke);
+    $("tokens").append(row);
+  }
+}
+async function loadTokens() {
+  tokenList = (await api("tokens")).tokens ?? [];
+  renderTokens();
+  say("tokens-state", tokenList.length ? "" : "No access tokens yet.");
+}
+function clearToken() {
+  $("token-value").textContent = "";
+  $("token-reveal").hidden = true;
+  $("create-token").disabled = false;
+  say("copy-state");
+}
+bindForm("token-form", "tokens-state", async () => {
+  const name = $("token-name").value.trim(), delegate = $("delegate").checked;
+  if (!name) throw new Error("Enter a token name.");
+  const data = await api("tokens", {method: "POST", json: {name, delegate}});
+  $("token-value").textContent = data.token;
+  $("token-reveal").hidden = false;
+  $("create-token").disabled = true;
+  $("token-form").reset();
+  $("token-heading").focus();
+  try { await loadTokens(); say("tokens-state", "Token created. Copy it before selecting Done.", "good"); }
+  catch (error) {
+    if (error.name !== "AbortError") say("tokens-state", `Token created, but the token list could not refresh: ${error.message}`, "bad");
+  }
+});
+$("done-token").onclick = () => { clearToken(); $("token-name").focus(); };
+$("copy-token").onclick = async () => {
+  const value = $("token-value").textContent;
+  try { await navigator.clipboard.writeText(value); say("copy-state", "Token copied.", "good"); }
+  catch {
+    if ($("token-reveal").hidden) return;
+    getSelection()?.selectAllChildren($("token-value"));
+    say("copy-state", "Token selected. Copy it with your device’s copy command.");
+  }
+};
+
+// Authentication and cleanup.
+async function enterAdmin(candidate) {
+  password = candidate;
+  let settings;
+  try { settings = await api("settings"); }
+  catch (error) { password = ""; throw error; }
+  applySettings(settings);
+  const current = session;
+  setLibraryBusy(true);
+  show("admin", "library-heading");
+  await Promise.all([
+    (async () => {
+      say("library-state", "Loading collections…");
+      try { await loadCollections(); }
+      catch (error) { report("library-state", error); }
+      finally { if (current === session) setLibraryBusy(false); }
+    })(),
+    loadTokens().catch(error => report("tokens-state", error)),
+    refreshStatus(),
+  ]);
+}
+function signOut(message = "") {
+  session.abort();
+  documentsRequest?.abort();
+  clearSearch();
+  clearTimeout(statusTimer);
+  session = new AbortController();
+  password = "";
+  statusRequest = null;
+  download = null;
+  startingDownload = savingSettings = statusKnown = false;
+  savedSettings = {};
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close("cancel");
+  for (const form of $("admin").querySelectorAll("form")) form.reset();
+  $("text-form").reset();
+  $("collection-form").reset();
+  collections = [];
+  tokenList = [];
+  renderCollections("");
+  renderTokens();
+  $("documents").replaceChildren();
+  $("upload-errors").replaceChildren();
+  $("upload-errors").hidden = true;
+  $("library-progress").hidden = true;
+  for (const id of ["library-counts", "operation-state", "settings-state", "password-state", "download-state", "tokens-state"]) say(id);
+  for (const {ready} of Object.values(controls)) ready.textContent = "";
+  setLibraryBusy(false);
+  clearToken();
+  show("signin", "signin-password");
+  say("signin-state", message, message ? "bad" : "");
+}
+$("signout").onclick = () => signOut();
+bindForm("signin-form", "signin-state", async () => {
+  await enterAdmin($("signin-password").value);
+  $("signin-form").reset();
+}, "Signing in…");
+bindForm("setup-form", "setup-state", async () => {
+  const candidate = $("setup-password").value;
+  try {
+    await api("setup", {method: "POST", json: {code: $("setup-code").value.trim(), password: candidate}, publicRoute: true});
+  } catch (error) {
+    if (error.status !== 409) throw error;
+    $("setup-form").reset();
+    show("signin", "signin-password");
+    say("signin-state", "A password is already set. Sign in to continue.");
+    return;
+  }
+  $("setup-form").reset();
+  try { await enterAdmin(candidate); }
+  catch (error) { show("signin", "signin-password"); report("signin-state", error); }
+}, "Setting up Archivist…");
+bindForm("password-form", "password-state", async () => {
+  const candidate = $("changed-password").value;
+  await api("password", {method: "POST", json: {password: candidate}});
+  password = candidate;
+  $("password-form").reset();
+  say("password-state", "Password changed.", "good");
+});
+(async () => {
+  try {
+    const state = await api("state", {publicRoute: true});
+    say("service-state", "Service reachable.");
+    if (state.needs_setup) show("setup", "setup-code");
+    else show("signin", "signin-password");
+  } catch (error) {
+    say("service-state", "Could not load service state.", "bad");
+    show("signin", "signin-password");
+    say("signin-state", `${error.message} Reload to check for first-run setup again.`, "bad");
+  }
+})();
+</script>
+</body>
+</html>

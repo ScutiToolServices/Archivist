@@ -1,0 +1,1 @@
+"""Archivist service: HTTP API, MCP server, admin API, settings database and tokens around the `scuti_archivist` package."""
