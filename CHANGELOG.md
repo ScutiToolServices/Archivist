@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Admin page inputs you must fill show an example. Connection fields show the expected address or model name for the chosen mode.
+
 ## 0.3.0
 
 - The passage limit per collection can be changed in Settings (1,000 to 5,000,000; default 100,000).

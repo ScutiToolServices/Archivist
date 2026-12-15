@@ -89,9 +89,9 @@
     <p class="hint">The setup code is printed to the service log (for Docker: <code>docker compose logs</code>).</p>
     <form id="setup-form">
       <label for="setup-code">Setup code</label>
-      <input id="setup-code" type="text" autocomplete="off" spellcheck="false" required>
+      <input id="setup-code" type="text" autocomplete="off" spellcheck="false" required placeholder="Code from the service log">
       <label for="setup-password">New admin password</label>
-      <input id="setup-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required aria-describedby="setup-rule">
+      <input id="setup-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required aria-describedby="setup-rule" placeholder="12 to 200 characters">
       <p class="hint" id="setup-rule">12–200 printable ASCII characters. No spaces at either end.</p>
       <div class="row"><button type="submit">Set password</button></div>
       <p id="setup-state" role="status"></p>
@@ -102,7 +102,7 @@
     <h2 id="signin-heading">Sign in</h2>
     <form id="signin-form">
       <label for="signin-password">Admin password</label>
-      <input id="signin-password" type="password" autocomplete="current-password" required>
+      <input id="signin-password" type="password" autocomplete="current-password" required placeholder="Your admin password">
       <div class="row"><button type="submit">Sign in</button></div>
       <p id="signin-state" role="status"></p>
     </form>
@@ -149,7 +149,7 @@
           <h3>Search documents</h3>
           <form id="search-form" role="search" aria-label="Search documents">
             <label for="query">Search query</label>
-            <input id="query" type="search" maxlength="4000" required>
+            <input id="query" type="search" maxlength="4000" required placeholder="e.g. What does the leave policy say?">
             <label for="scope">Search in</label>
             <select id="scope"><option value="">All collections</option></select>
             <label for="top-k">Maximum hits</label>
@@ -185,7 +185,7 @@
         <summary>Change admin password</summary>
         <form id="password-form">
           <label for="changed-password">New admin password</label>
-          <input id="changed-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required aria-describedby="password-rule">
+          <input id="changed-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required aria-describedby="password-rule" placeholder="12 to 200 characters">
           <p class="hint" id="password-rule">12–200 printable ASCII characters. No spaces at either end.</p>
           <div class="row"><button type="submit">Change password</button></div>
           <p id="password-state" role="status"></p>
@@ -198,7 +198,7 @@
       <p class="hint">Use these tokens as <code>Authorization: Bearer &lt;token&gt;</code> on API requests.</p>
       <form id="token-form">
         <label for="token-name">Token name</label>
-        <input id="token-name" type="text" maxlength="80" required>
+        <input id="token-name" type="text" maxlength="80" required placeholder="e.g. armory">
         <label class="check"><input id="delegate" type="checkbox" aria-describedby="delegate-hint"> Allow delegation</label>
         <p class="hint" id="delegate-hint">A delegated token can act for named users. Enable this only for trusted integrations such as Armory.</p>
         <div class="row"><button id="create-token" type="submit">Make new token</button></div>
@@ -232,7 +232,7 @@
   <form id="collection-form">
     <h2 id="new-collection-title">New collection</h2>
     <label for="collection-name">Collection name</label>
-    <input id="collection-name" type="text" maxlength="80" required autofocus>
+    <input id="collection-name" type="text" maxlength="80" required autofocus placeholder="e.g. Handbook">
     <label class="check"><input id="new-shared" type="checkbox"> Shared</label>
     <p id="collection-form-state" role="status"></p>
     <div class="row">
@@ -246,9 +246,9 @@
     <h2 id="new-text-title">Add text</h2>
     <p class="hint" id="text-destination"></p>
     <label for="text-title">Document title</label>
-    <input id="text-title" type="text" maxlength="200" required autofocus>
+    <input id="text-title" type="text" maxlength="200" required autofocus placeholder="e.g. Leave policy">
     <label for="text-content">Document text</label>
-    <textarea id="text-content" rows="6" required></textarea>
+    <textarea id="text-content" rows="6" required placeholder="Paste or type the text to index"></textarea>
     <p id="text-form-state" role="status"></p>
     <div class="row">
       <button type="button" class="secondary" data-close>Cancel</button>
@@ -264,7 +264,8 @@
     <select data-field="mode"><option value="builtin">Built-in</option><option value="http">LocalRouter or compatible</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="off">Off</option></select>
     <div data-http hidden>
       <label data-label="url">Address</label>
-      <input data-field="url" type="url" placeholder="https://example.com">
+      <input data-field="url" type="url">
+      <p class="hint" data-url-hint hidden>Blank uses the provider's own address.</p>
       <label data-label="token">API token or key</label>
       <input data-field="token" type="password" autocomplete="off" maxlength="500">
       <p class="hint" data-token-state></p>
@@ -684,7 +685,14 @@ function renderSettings() {
     const url = field("url");
     url.disabled = savingSettings || !isServer(mode);
     url.required = mode === "http";
-    url.placeholder = isProvider(mode) ? "Blank uses the provider's own address" : "https://example.com";
+    url.removeAttribute("placeholder");
+    if (mode === "http") url.placeholder = "http://host.docker.internal:PORT";
+    panel.querySelector("[data-url-hint]").hidden = !isProvider(mode);
+    const modelInput = field("model");
+    if (modelInput) {
+      if (isProvider(mode)) modelInput.placeholder = "Model name from your provider";
+      else modelInput.removeAttribute("placeholder");
+    }
     const model = panel.querySelector("[data-model]");
     if (model) model.hidden = key === "ocr" && !isProvider(mode);
     field("mode").disabled = savingSettings;
