@@ -25,12 +25,6 @@ services:
       interval: 15s
       timeout: 6s
       start_period: 30s
-    networks: [citadel]
 
 volumes:
   archivist_data:
-
-networks:
-  citadel:
-    name: citadel_core
-    external: true
