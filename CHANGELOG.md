@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - Admin page inputs you must fill show an example. Connection fields show the expected address or model name for the chosen mode.
+- The Compose stack no longer joins the `citadel_core` network.
 
 ## 0.3.0
 
