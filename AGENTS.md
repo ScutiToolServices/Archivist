@@ -2,6 +2,8 @@
 
 Search-only RAG tool service on port `29407`: an installable package (`scuti_archivist`) and a self-hosted service around it, built from `scuti_emb_harrier`, `scuti_rrk_qwen3` and `scuti_lens`.
 
+Retrieval naming: **Classic RAG** (SVH-RAG, Single-Vector Hybrid RAG) is the existing engine. **Synapse RAG** (KGMH-RAG, Knowledge Graph-Enhanced Multi-Vector Hybrid RAG) is planned, not yet implemented. See `_TODO.md` and `.artifacts/rag-architecture-viewer.html`.
+
 ## Agent instructions
 
 This file is the one instruction file for every agent; `CLAUDE.md` imports it, so edit this file. Workspace rules: `D:\User\Documents\Programming\AGENTS.md`.
