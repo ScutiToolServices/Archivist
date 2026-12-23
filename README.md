@@ -10,7 +10,16 @@ Stores documents in named collections and searches them for agents. It returns p
 
 Files: `.txt`, `.md`, `.html`, `.docx`, `.pdf`, `.png`, `.jpg`, `.webp`. OCR runs on images and on PDF pages with almost no text.
 
-Search merges keyword (BM25) and vector results, then reranks them.
+## Retrieval systems
+
+| Display name | Technical name | Full name | Status |
+|---|---|---|---|
+| Classic RAG | SVH-RAG | Single-Vector Hybrid RAG | Available |
+| Synapse RAG | KGMH-RAG | Knowledge Graph-Enhanced Multi-Vector Hybrid RAG | Planned |
+
+Classic RAG uses one embedding per passage, merges BM25 keyword and vector results with Reciprocal Rank Fusion (RRF), then optionally reranks them.
+
+Synapse RAG is a planned selectable alternative that adds semantic enrichment, multiple vector representations and typed knowledge graph relationships. See the [feature TODO](_TODO.md) and [architecture diagrams](.artifacts/rag-architecture-viewer.html). Archivist remains search-only; it does not generate answers.
 
 ## Run with Docker
 

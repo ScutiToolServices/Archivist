@@ -1,6 +1,6 @@
 [project]
 name = "scuti-archivist"
-version = "0.3.1"
+version = "0.4.0"
 description = "Search-only RAG tool: collections, chunking, embeddings and hybrid search"
 requires-python = ">=3.12"
 license = "MIT"
@@ -32,7 +32,7 @@ build-backend = "hatchling.build"
 packages = ["src/scuti_archivist"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"web/index.html" = "scuti_archivist/service/web/index.html"
+"web" = "scuti_archivist/service/web"
 
 [tool.hatch.metadata]
 allow-direct-references = true
