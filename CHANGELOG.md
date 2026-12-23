@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New admin page with a sidebar, light and dark mode and a phone layout. Library, Search, Models, Tokens and Settings are separate pages.
+- Each model job is saved on its own. Uploads and reindexing go on while you use another page.
+
 ## 0.3.1
 
 - Admin page inputs you must fill show an example. Connection fields show the expected address or model name for the chosen mode.

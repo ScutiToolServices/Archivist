@@ -1,0 +1,27 @@
+/* A list beside the detail of its open row. The page does not scroll, each side does. On narrow windows one side shows at a time: add `open` for the detail. */
+.page.split { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+.split > .panel { display: flex; flex-direction: column; gap: 0; min-height: 0; padding: 0; overflow: hidden; }
+.split-head { display: flex; align-items: center; gap: 4px; flex: none; min-height: 56px; padding: 8px 8px 8px 16px; border-block-end: 1px solid var(--line); }
+.split-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 16px; padding-inline-end: calc(16px - var(--sb)); }
+.split-list .split-body { padding: 0 calc(12px - var(--sb)) 12px 12px; }
+.split-list h4 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 10px 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; }
+.split-list ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.split-list li > a { display: grid; gap: 4px; padding: 10px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; transition: background-color .12s; }
+.split-list li > a:hover { background: var(--hover); }
+.split-list li > a:active { background: var(--pressed-bg); }
+.split-list li > a:focus-visible { outline-offset: -2px; }
+.split-list li > a[aria-current] { background: var(--accent-soft); }
+.split-list .more { width: 100%; margin-block-start: 8px; }
+.split-empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; color: var(--muted); text-align: center; }
+.split-empty .icon { width: 28px; height: 28px; }
+.split-back { display: none; }
+@media (max-width: 899px) {
+  .page.split { grid-template-columns: minmax(0, 1fr); }
+  .page.split:not(.open) > .split-detail, .page.split.open > .split-list { display: none; }
+  .split-back { display: inline-grid; margin-inline-start: -8px; rotate: 180deg; }
+}
+/* Too short for a fixed head: the whole panel scrolls. */
+@media (max-height: 480px) {
+  .split > .panel { overflow-y: auto; scrollbar-gutter: stable; }
+  .split-body { flex: none; overflow: visible; }
+}

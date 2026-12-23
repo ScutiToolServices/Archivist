@@ -1,0 +1,23 @@
+/* Underlined tabs: StepNav.vue (links) and TabSet.vue (panels in place). */
+.steps { anchor-scope: --step; position: relative; display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.steps::before { content: ""; position: absolute; inset-block: 0; left: 0; width: var(--hover-width); transform: translateX(var(--hover-x)); border-radius: var(--radius) var(--radius) 0 0; background: var(--hover); opacity: 0; transition: opacity .18s; }
+.steps.hovering::before { opacity: 1; }
+.steps.hovering.sliding::before { transition: opacity .18s, transform .18s ease, width .18s ease; }
+.steps::after { content: ""; position: absolute; bottom: -1px; left: anchor(--step left); right: anchor(--step right); height: 2px; background: var(--accent); transition: left .18s ease, right .18s ease; pointer-events: none; }
+.steps > :is(a, button) { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 16px; border-radius: var(--radius) var(--radius) 0 0; color: var(--muted); font-weight: 600; text-decoration: none; }
+.steps > button:is(:hover, :active):not(:disabled) { background: none; transform: none; }
+.steps > :is(a, button):is(:hover:not(:disabled, [aria-disabled=true]), [aria-current], [aria-selected=true]) { color: var(--text); }
+.steps > :is([aria-current], [aria-selected=true]) { anchor-name: --step; }
+.steps[data-icon-side=right] > :is(a, button) { flex-direction: row-reverse; }
+.steps:not([data-show=icon], [data-show=both]) .icon { display: none; }
+.steps[data-show=icon] .icon { width: 20px; height: 20px; }
+.steps[data-show=icon] .icon + span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+@supports not (anchor-name: --step) {
+  .steps::after { display: none; }
+  .steps > :is([aria-current], [aria-selected=true]) { box-shadow: inset 0 -2px var(--accent); }
+}
+@media (max-width: 767px) {
+  .steps > :is(a, button) { flex: 1; min-height: 44px; padding: 0 4px; }
+  .steps[data-show=auto] .icon { display: block; width: 20px; height: 20px; }
+  .steps[data-show=auto] .icon + span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+}

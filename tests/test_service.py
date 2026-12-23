@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 from starlette.testclient import TestClient
@@ -46,7 +47,11 @@ def test_first_run_and_auth(client):
 
 def test_pages_and_no_path_traversal(client):
     for path in ("/", "/admin"):
-        assert "<title>Archivist" in client.get(path).text
+        page = client.get(path).text
+        assert "<title>Archivist" in page
+        # The page only names files that web/ holds: a stale build would show a blank page.
+        files = re.findall(r'(?:src|href)="\./([^"]+)"', page)
+        assert files and all(client.get(f"/{name}").status_code == 200 for name in files)
     for path in ("/%2e%2e/pyproject.toml", "/admin/%2e%2e%2fpyproject.toml", "/..%2f..%2fVERSION"):
         assert client.get(path).status_code == 404
 
