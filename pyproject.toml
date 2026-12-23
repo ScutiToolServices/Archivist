@@ -1,6 +1,6 @@
 [project]
 name = "scuti-archivist"
-version = "0.3.1"
+version = "0.4.0"
 description = "Search-only RAG tool: collections, chunking, embeddings and hybrid search"
 requires-python = ">=3.12"
 license = "MIT"
