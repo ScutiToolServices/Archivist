@@ -19,7 +19,7 @@ Files: `.txt`, `.md`, `.html`, `.docx`, `.pdf`, `.png`, `.jpg`, `.webp`. OCR run
 
 Classic RAG uses one embedding per passage, merges BM25 keyword and vector results with Reciprocal Rank Fusion (RRF), then optionally reranks them.
 
-Synapse RAG is a planned selectable alternative that adds semantic enrichment, multiple vector representations and typed knowledge graph relationships. See the [feature TODO](_TODO.md) and [architecture diagrams](.artifacts/rag-architecture-viewer.html). Archivist remains search-only; it does not generate answers.
+Synapse RAG is a planned selectable alternative that adds semantic enrichment, multiple vector representations and typed knowledge graph relationships. See the [feature TODO](docs/todo.md) and [architecture diagrams](.artifacts/rag-architecture-viewer.html). Archivist remains search-only; it does not generate answers.
 
 ## Run with Docker
 
@@ -117,6 +117,7 @@ The tests use stand-in models.
 - [Docker on another machine](docs/guide-docker-deployment-device.md)
 - [Run without Docker](docs/guide-no-docker-same-device.md)
 - [Web UI](docs/guide-web-ui.md)
+- [Planned work](docs/todo.md)
 
 ## License
 
